@@ -61,5 +61,9 @@ em `docs/` (catálogo de regras em `docs/01-requisitos/regras-de-negocio.md`). M
 ## Harness (`.claude/`)
 
 `rules/` (instruções por caminho), `agents/domain-reviewer.md` (revisor de domínio — use depois de mexer
-em `domain/`, `services/` ou `docs/`), `skills/add-cog` (novo comando), `commands/test.md` (`/test`),
+em `domain/`, `services/` ou `docs/`), `agents/security-reviewer.md` (`atena-security-reviewer`: revisa a mudança
+contra ataque — porta `@requer` em todo comando, somente leitura RN-021, webhooks/tokens, chave de serviço,
+injeção no /perguntar, menções, segredos — e roda a regressão de segurança local (pytest, bandit, pip-audit);
+só alvo local, parte "Atena" da bateria de invasão do site; use depois de mexer em `bot/`, `api/`,
+`integrations/`, `services/` ou `config.py`, e antes de PR), `skills/add-cog` (novo comando), `commands/test.md` (`/test`),
 `hooks/` (gates). Ao criar uma Skill, o frontmatter precisa de `author:` (hook `require-skill-author`).
