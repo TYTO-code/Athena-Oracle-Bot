@@ -178,3 +178,27 @@ def test_nenhum_modulo_do_gerente_importa_llm():
             if isinstance(no, ast.ImportFrom)
         }
         assert not any("anthropic" in n or "llm" in n for n in nomes), arquivo.name
+
+
+def test_avisar_conselho_manda_so_tipo_e_referencia_sem_destinatario(monkeypatch):
+    import asyncio
+
+    from oraculo.config import Settings
+    from oraculo.integrations.gerente_api import ClienteGerenteApi
+
+    cfg = Settings(tyto_api_url="https://api.example.com", tyto_api_service_key="k" * 12)
+    cliente = ClienteGerenteApi(cfg)
+    chamadas: list[tuple] = []
+
+    async def falso(metodo, caminho, base=None, **kw):
+        chamadas.append((metodo, caminho, base, kw))
+        return {"recipients": 3}
+
+    monkeypatch.setattr(cliente, "_pedir", falso)
+    out = asyncio.run(cliente.avisar_conselho("human_handoff", "caso-1", "pediu plano"))
+    metodo, caminho, base, kw = chamadas[0]
+    assert (metodo, caminho) == ("POST", "/agent-alerts")
+    assert base == "https://api.example.com/api/internal"
+    assert kw["json"]["agent"] == "atena" and kw["json"]["kind"] == "human_handoff"
+    assert not any(k in kw["json"] for k in ("userIds", "uid", "recipients"))
+    assert out == {"recipients": 3}

@@ -33,6 +33,10 @@ class FonteGerente(Protocol):
 
     async def destino_alertas(self) -> list[int]: ...
 
+    async def avisar_conselho(
+        self, tipo: str, referencia: str, resumo: str = "", **extra: str
+    ) -> dict[str, Any]: ...
+
 
 class ClienteGerenteApi:
     def __init__(self, settings: Settings | None = None) -> None:
@@ -43,12 +47,15 @@ class ClienteGerenteApi:
             )
         self._base = str(cfg.tyto_api_url).rstrip("/") + "/api/internal/gerente"
         self._headers = {"X-Service-Key": str(cfg.tyto_api_service_key)}
+        self._raiz = str(cfg.tyto_api_url).rstrip("/") + "/api/internal"
         self._timeout = cfg.tyto_api_timeout
 
-    async def _pedir(self, metodo: str, caminho: str, **kwargs: Any) -> Any:
+    async def _pedir(
+        self, metodo: str, caminho: str, base: str | None = None, **kwargs: Any
+    ) -> Any:
         try:
             async with httpx.AsyncClient(timeout=self._timeout, headers=self._headers) as cliente:
-                resposta = await cliente.request(metodo, self._base + caminho, **kwargs)
+                resposta = await cliente.request(metodo, (base or self._base) + caminho, **kwargs)
         except httpx.HTTPError as exc:
             log.warning("TYTO.club-API indisponível: %s", exc)
             raise IntegracaoIndisponivelError(
@@ -84,6 +91,26 @@ class ClienteGerenteApi:
         dados = await self._pedir("GET", "/alertas/destino")
         brutos = dados.get("discordIds", []) if isinstance(dados, dict) else []
         return [int(v) for v in brutos if str(v).isdigit()]
+
+    async def avisar_conselho(
+        self, tipo: str, referencia: str, resumo: str = "", **extra: str
+    ) -> dict[str, Any]:
+        """Push no app dos Conselheiros (`POST /api/internal/agent-alerts`).
+
+        Quem recebe é decidido pela API pelo CARGO; aqui não existe destinatário. `tipo` ∈
+        {human_handoff, sale_opportunity, payment_issue, agent_error}; `referencia` torna o envio
+        idempotente; `resumo` é curto e sem dado pessoal; `extra`: projectId/countryCode/dryRun.
+        A API recusa (503) enquanto AGENT_ALERTS_ENABLED não estiver ligado.
+        """
+        corpo: dict[str, Any] = {
+            "agent": "atena",
+            "kind": tipo,
+            "referenceId": referencia,
+            "summary": resumo,
+            **extra,
+        }
+        dados = await self._pedir("POST", "/agent-alerts", base=self._raiz, json=corpo)
+        return dict(dados or {})
 
 
 def criar_fonte_gerente(settings: Settings | None = None) -> FonteGerente | None:
