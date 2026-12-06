@@ -11,12 +11,16 @@ avisam que o gerente não está configurado e o laço não roda.
 
 from __future__ import annotations
 
+import time
+
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
 from oraculo.bot import embeds
 from oraculo.bot.permissions import requer
+from oraculo.domain.aviso_falha import MonitorDeFalhas
+from oraculo.domain.errors import IntegracaoIndisponivelError
 from oraculo.domain.gerente_respostas import (
     formatar_meus_prazos,
     formatar_minhas_tasks,
@@ -78,6 +82,7 @@ class GerenteCog(commands.Cog):
             if self.fonte is not None
             else None
         )
+        self._monitor = MonitorDeFalhas("gerente_entrega")
         minutos = cfg.gerente_entrega_intervalo_minutos
         if self.entrega is not None and minutos > 0:
             self.laco_entrega.change_interval(minutes=minutos)
@@ -95,7 +100,10 @@ class GerenteCog(commands.Cog):
                 relatorio = await self.entrega.entregar_pendentes()
         except Exception:  # noqa: BLE001 — o laço não pode morrer por uma falha pontual
             log.exception("Gerente: falha no ciclo de entrega")
+            await self._avisar_se_persistir(True)
             return
+        # Ciclo ruim = quis entregar e nada saiu por falha passageira (DM recusada não conta).
+        await self._avisar_se_persistir(relatorio.adiadas > 0 and relatorio.entregues == 0)
         if relatorio.entregues or relatorio.recusadas or relatorio.adiadas:
             log.info(
                 "Gerente: %d entregues, %d recusadas, %d adiadas.",
@@ -103,6 +111,20 @@ class GerenteCog(commands.Cog):
                 relatorio.recusadas,
                 relatorio.adiadas,
             )
+
+    async def _avisar_se_persistir(self, falhou: bool) -> None:
+        """Só a segunda falha seguida chega ao Conselho (push no app); uma por hora, no máximo."""
+        referencia = self._monitor.registrar(falhou, time.time())
+        if referencia is None or self.fonte is None:
+            return
+        try:
+            await self.fonte.avisar_conselho(
+                "agent_error",
+                referencia,
+                "Atena: a entrega das mensagens do gerente falhou duas vezes seguidas.",
+            )
+        except IntegracaoIndisponivelError:
+            log.warning("Gerente: não consegui avisar o Conselho (API/aviso indisponível).")
 
     @laco_entrega.before_loop
     async def _esperar_conexao(self) -> None:
