@@ -37,7 +37,7 @@ google-auth==2.62.0
 google-auth-oauthlib==1.5.0
 
 # --- Plataforma de membros no Firebase (RF-001) ------------------------------
-google-cloud-firestore==2.34.1
+google-cloud-firestore==2.34.3
 
 # --- Notificações por e-mail (RF-010) ----------------------------------------
 aiosmtplib==5.1.2
