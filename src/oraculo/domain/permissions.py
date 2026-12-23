@@ -58,6 +58,10 @@ class Acao(StrEnum):
     # Aberto a todo membro: o que cada um vê é filtrado pela TYTO.club-API conforme o cargo.
     CONSULTAR_GERENTE = "consultar_gerente"
 
+    # Produtos da TYTO (assistente de vendas, `/produtos`) — aberto a todo membro cadastrado.
+    # A IA mora na TYTO.club-API, que a liga só com o botão do Rex e só fala dos produtos.
+    CONSULTAR_PRODUTOS = "consultar_produtos"
+
     # O bot é somente leitura (RN-021): não há ação que conceda XP, patente ou
     # cargo, nem que mexa em Dracmas — isso vive na TYTO.club.
 
@@ -86,6 +90,7 @@ _POLITICA: dict[Acao, Requisito] = {
     Acao.RESPONDER_RSVP: NEOFITO,
     Acao.PERGUNTAR: NEOFITO,
     Acao.CONSULTAR_GERENTE: NEOFITO,
+    Acao.CONSULTAR_PRODUTOS: NEOFITO,
     Acao.CRIAR_REUNIAO: VETERANO,
     Acao.GERIR_REUNIAO: VETERANO,
     Acao.CRIAR_EVENTO: OFICIAL,
