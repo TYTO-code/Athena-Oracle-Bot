@@ -40,6 +40,8 @@ COMANDOS_ESPERADOS = frozenset(
         "minhas-tasks",
         "status",
         "missoes",
+        # Assistente de vendas: repassa a pergunta à API, que decide se a IA responde.
+        "produtos",
     }
 )
 """RN-021 — a superfície **inteira** do bot. Comando novo precisa entrar aqui de

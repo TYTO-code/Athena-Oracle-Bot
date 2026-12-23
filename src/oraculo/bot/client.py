@@ -30,6 +30,7 @@ COGS = (
     "oraculo.bot.cogs.comunicados",
     "oraculo.bot.cogs.boas_vindas",
     "oraculo.bot.cogs.gerente",
+    "oraculo.bot.cogs.produtos",
     "oraculo.bot.cogs.alertas",
 )
 

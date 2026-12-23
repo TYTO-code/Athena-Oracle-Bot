@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     #: Mesma chave de `ATHENA_SERVICE_KEY` na API (cabeçalho `X-Service-Key`).
     tyto_api_service_key: str | None = None
     tyto_api_timeout: float = 15.0
+    #: Chave do agente de vendas na API (`VENDAS_AGENT_KEY`, cabeçalho `X-Agent-Key`). Sem ela,
+    #: `/produtos` avisa que o assistente está desligado. A LLM só liga na API (variável + botão).
+    vendas_agent_key: str | None = None
     #: De quanto em quanto tempo buscar mensagens prontas na fila da API. 0 desliga a entrega.
     gerente_entrega_intervalo_minutos: float = 5.0
     #: Canal do destaque de missões abandonadas (M5). Sem ele, o destaque não é publicado.
@@ -311,6 +314,10 @@ class Settings(BaseSettings):
     def gerente_habilitado(self) -> bool:
         """Comandos e entrega do gerente só existem com URL e chave da TYTO.club-API."""
         return bool(self.tyto_api_url and self.tyto_api_service_key)
+
+    @property
+    def vendas_habilitado(self) -> bool:
+        return bool(self.tyto_api_url and self.vendas_agent_key)
 
     @property
     def projetos_habilitado(self) -> bool:
