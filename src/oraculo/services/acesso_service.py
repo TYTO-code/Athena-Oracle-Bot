@@ -92,9 +92,7 @@ class AcessoService:
         if externo is not None and externo.elegivel and externo.discord_id == discord_id:
             try:
                 async with session.begin_nested():
-                    membro = await self._importacao.importar_um(
-                        session, externo, guild_id=guild_id
-                    )
+                    membro = await self._importacao.importar_um(session, externo, guild_id=guild_id)
             except IntegrityError:
                 # Corrida: outro comando do mesmo membro o espelhou primeiro.
                 membro = await repo_membros.buscar_por_discord_id(session, discord_id)

@@ -114,9 +114,7 @@ def perfil(dados: DadosPerfil) -> discord.Embed:
     else:
         faltam = dados.xp_para_proximo or 0
         embed.add_field(name="Próxima patente", value=dados.proxima.nome, inline=True)
-        embed.add_field(
-            name="XP necessário", value=f"{faltam:,} XP".replace(",", "."), inline=True
-        )
+        embed.add_field(name="XP necessário", value=f"{faltam:,} XP".replace(",", "."), inline=True)
         embed.add_field(name="Progresso", value=_barra(membro.xp, dados), inline=False)
     return embed
 

@@ -40,8 +40,7 @@ class PermissaoInsuficiente(app_commands.CheckFailure):
         self.perfil = perfil
         self.requisito = requisito_minimo(acao)
         super().__init__(
-            f"Requer **{descrever_requisito(self.requisito)}**. "
-            f"Você: **{perfil.descricao()}**."
+            f"Requer **{descrever_requisito(self.requisito)}**. Você: **{perfil.descricao()}**."
         )
 
 

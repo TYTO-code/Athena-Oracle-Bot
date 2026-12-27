@@ -82,6 +82,16 @@ class ClienteGerenteApi:
 
     async def consultar(self, recurso: str, discord_id: int, **params: str) -> dict[str, Any]:
         """`recurso`: eu, status, missoes, projetos ou projetos/<id>/retrato (filtrado pela API)."""
+        if recurso.startswith("gemeo/"):
+            # Gêmeo Digital: só o próprio e o agregado do líder; a API recusa o resto.
+            caminho = "/eu" if recurso == "gemeo/eu" else "/" + recurso.removeprefix("gemeo/")
+            dados = await self._pedir(
+                "GET",
+                caminho,
+                base=self._raiz + "/gemeos",
+                params={"discordId": str(discord_id), **params},
+            )
+            return dict(dados or {})
         caminho = "/eu" if recurso == "eu" else f"/eu/{recurso}"
         dados = await self._pedir("GET", caminho, params={"discordId": str(discord_id), **params})
         if recurso.endswith("/retrato") and dados.get("vinculado") is False:

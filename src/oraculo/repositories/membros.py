@@ -51,7 +51,6 @@ async def obter_cadastrado_por_discord(
     return membro
 
 
-
 async def ranking(
     session: AsyncSession,
     *,

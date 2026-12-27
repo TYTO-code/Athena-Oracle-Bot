@@ -131,9 +131,7 @@ class AgendaService:
                 await repo_agenda.convidar(session, agendamento=agendamento, membro=convidado)
             )
 
-        emails = tuple(
-            m.email for m in (organizador, *convidados_unicos) if m.email
-        )
+        emails = tuple(m.email for m in (organizador, *convidados_unicos) if m.email)
         sincronizado, erro = await self._sincronizar_criacao(agendamento, emails)
 
         await auditoria.registrar(
@@ -327,9 +325,7 @@ class AgendaService:
         await auditoria.registrar(
             session,
             acao="rsvp.respondido",
-            resumo=(
-                f"{membro.nome_exibicao} marcou '{status.value}' em '{agendamento.titulo}'"
-            ),
+            resumo=(f"{membro.nome_exibicao} marcou '{status.value}' em '{agendamento.titulo}'"),
             ator=membro,
             alvo_tipo="agendamento",
             alvo_id=agendamento.id,

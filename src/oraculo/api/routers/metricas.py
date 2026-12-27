@@ -45,9 +45,7 @@ async def metrics(request: Request) -> PlainTextResponse:
     async with sessao() as session:
         metricas = await coletar(session)
     corpo = formato_prometheus(metricas) + REGISTRO.texto_prometheus() + processo_prometheus()
-    return PlainTextResponse(
-        corpo, media_type="text/plain; version=0.0.4; charset=utf-8"
-    )
+    return PlainTextResponse(corpo, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @router.get("/painel", summary="Painel de métricas (HTML)", include_in_schema=False)
@@ -78,9 +76,9 @@ def _html(metricas: list[Metrica]) -> str:
         f"<li>{escape(m.ajuda)} "
         + (
             escape(
-                agora().fromtimestamp(m.amostras[0][1], tz=agora().tzinfo).strftime(
-                    "%d/%m/%Y %H:%M UTC"
-                )
+                agora()
+                .fromtimestamp(m.amostras[0][1], tz=agora().tzinfo)
+                .strftime("%d/%m/%Y %H:%M UTC")
             )
             if m.amostras[0][1]
             else "nunca"

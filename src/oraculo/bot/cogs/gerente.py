@@ -22,6 +22,8 @@ from oraculo.bot.permissions import requer
 from oraculo.domain.aviso_falha import MonitorDeFalhas
 from oraculo.domain.errors import IntegracaoIndisponivelError
 from oraculo.domain.gerente_respostas import (
+    formatar_gemeo_lider,
+    formatar_meu_gemeo,
     formatar_meus_prazos,
     formatar_minhas_tasks,
     formatar_missoes,
@@ -244,6 +246,38 @@ class GerenteCog(commands.Cog):
         dados = await self._consultar(interaction, f"projetos/{alvo['id']}/retrato")
         if dados is not None:
             await self._responder(interaction, "📊 Retrato do projeto", formatar_retrato(dados))
+
+    async def _responder_em_dm(
+        self, interaction: discord.Interaction, titulo: str, texto: str
+    ) -> None:
+        """Dado de Gêmeo só por DM; no canal fica só um aviso (mensagem efêmera)."""
+        try:
+            await interaction.user.send(f"**{titulo}**\n{texto}"[:LIMITE_DM])
+        except (discord.Forbidden, discord.HTTPException):
+            await interaction.followup.send(
+                embed=embeds.erro("Não consegui te chamar por DM. Libere DMs deste servidor."),
+                ephemeral=True,
+            )
+            return
+        await interaction.followup.send("Te enviei por DM. 🦉", ephemeral=True)
+
+    @app_commands.command(name="meu-gemeo", description="Seu Gêmeo Digital, por DM.")
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def meu_gemeo(self, interaction: discord.Interaction) -> None:
+        dados = await self._consultar(interaction, "gemeo/eu")
+        if dados is not None:
+            await self._responder_em_dm(interaction, "🪞 Meu gêmeo", formatar_meu_gemeo(dados))
+
+    @app_commands.command(
+        name="gemeo-equipe", description="Resumo da equipe dos projetos que você lidera, por DM."
+    )
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def gemeo_equipe(self, interaction: discord.Interaction) -> None:
+        dados = await self._consultar(interaction, "gemeo/eu/lider")
+        if dados is not None:
+            await self._responder_em_dm(
+                interaction, "👥 Equipe (agregado)", formatar_gemeo_lider(dados)
+            )
 
     @app_commands.command(name="missoes", description="Missões abertas esperando alguém.")
     @requer(Acao.CONSULTAR_GERENTE, efemero=True)

@@ -47,6 +47,7 @@ from oraculo.services.promocao_service import PromocaoService
 
 log = get_logger(__name__)
 
+
 @dataclass(slots=True)
 class Relatorio:
     """Resultado de uma execução, pronto para log, CLI ou embed."""
@@ -217,7 +218,9 @@ class ImportacaoService:
                 membro.sincronizado_em = agora()
                 relatorio.desativados += 1
                 await self._auditar_acesso(
-                    session, membro, "importacao.membro_desativado",
+                    session,
+                    membro,
+                    "importacao.membro_desativado",
                     "deixou de ser elegível na plataforma (suspenso, sem Discord ou fora do Clube)",
                     guild_id,
                 )
@@ -252,8 +255,11 @@ class ImportacaoService:
             relatorio.reativados += 1
             mudou = True
             await self._auditar_acesso(
-                session, membro, "importacao.membro_reativado",
-                "voltou a ser elegível na plataforma", guild_id,
+                session,
+                membro,
+                "importacao.membro_reativado",
+                "voltou a ser elegível na plataforma",
+                guild_id,
             )
 
         mudou |= await self._espelhar_cargos(session, membro, externo, guild_id)
@@ -300,9 +306,7 @@ class ImportacaoService:
         session: AsyncSession, externo: MembroExterno, membro: Membro | None
     ) -> None:
         """Recusa o espelho se o `discordId` já está com outra conta (RN-020)."""
-        dono = await session.scalar(
-            select(Membro).where(Membro.discord_id == externo.discord_id)
-        )
+        dono = await session.scalar(select(Membro).where(Membro.discord_id == externo.discord_id))
         if dono is not None and (membro is None or dono.id != membro.id):
             raise ConflitoDeDiscordIdError(
                 f"discordId {externo.discord_id} de {externo.id_externo} já pertence a "
@@ -462,9 +466,7 @@ class ImportacaoService:
     @staticmethod
     async def _encontrar(session: AsyncSession, externo: MembroExterno) -> Membro | None:
         """Casa por `id_externo` e, na falta, por `discord_id` (primeira carga)."""
-        membro = await session.scalar(
-            select(Membro).where(Membro.id_externo == externo.id_externo)
-        )
+        membro = await session.scalar(select(Membro).where(Membro.id_externo == externo.id_externo))
         if membro is not None or externo.discord_id is None:
             return membro
         # Só adota um registro que ainda **não** pertence a outra conta da
@@ -497,8 +499,11 @@ class ImportacaoService:
             membro.desativado_em = agora()
             relatorio.desativados += 1
             await ImportacaoService._auditar_acesso(
-                session, membro, "importacao.membro_desativado",
-                "ausente da plataforma", None,
+                session,
+                membro,
+                "importacao.membro_desativado",
+                "ausente da plataforma",
+                None,
             )
         if not dry_run:
             await session.flush()

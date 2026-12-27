@@ -31,6 +31,8 @@ async def _espelhar_xp(session, membro: Membro, quantidade: int):
         motivo="XP espelhado da plataforma (TYTO.club)",
         origem=OrigemAcao.SISTEMA,
     )
+
+
 MEMBRO = NEOFITO
 
 

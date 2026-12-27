@@ -12,6 +12,8 @@ from typing import Any
 
 from oraculo.domain.errors import IntegracaoIndisponivelError
 from oraculo.domain.gerente_respostas import (
+    formatar_gemeo_lider,
+    formatar_meu_gemeo,
     formatar_meus_prazos,
     formatar_minhas_tasks,
     formatar_missoes,
@@ -224,3 +226,26 @@ def test_projetos_lista_papel_e_orienta_sem_vinculo():
         {"projetos": [{"id": "p", "title": "Alpha", "papel": "leader"}]}
     )
     assert "ID do Discord" in formatar_projetos({"vinculado": False})
+
+
+def test_meu_gemeo_sem_dados_nao_inventa_numero():
+    texto = formatar_meu_gemeo({"gemeo": {"dadosSuficientes": False}, "minimoTarefas": 5})
+    assert "dados suficientes" in texto and "5" in texto
+
+
+def test_gemeo_do_lider_e_so_agregado():
+    texto = formatar_gemeo_lider(
+        {
+            "projetos": [
+                {
+                    "projeto": {"id": "p", "titulo": "Alpha"},
+                    "membros": 4,
+                    "abertas": 7,
+                    "atrasadas": 2,
+                    "prazosProximos": 3,
+                }
+            ]
+        }
+    )
+    assert "Alpha" in texto and "7 abertas" in texto
+    assert "parad" not in texto.lower()

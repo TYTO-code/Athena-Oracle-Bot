@@ -83,7 +83,6 @@ class Acao(StrEnum):
     ADMINISTRAR_SISTEMA = "administrar_sistema"
 
 
-
 _POLITICA: dict[Acao, Requisito] = {
     Acao.VER_PERFIL: NEOFITO,
     Acao.VER_RANKING: NEOFITO,

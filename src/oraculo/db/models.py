@@ -164,8 +164,7 @@ class Membro(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("xp >= 0", name="xp_nao_negativo"),
         CheckConstraint(
-            "discord_id IS NOT NULL OR whatsapp_e164 IS NOT NULL "
-            "OR id_externo IS NOT NULL",
+            "discord_id IS NOT NULL OR whatsapp_e164 IS NOT NULL OR id_externo IS NOT NULL",
             name="ao_menos_um_canal",
         ),
         Index("ix_membros_ranking", "ativo", "xp"),
@@ -195,9 +194,7 @@ class Membro(TimestampMixin, Base):
     #: Cargos institucionais (TD-007) — nunca vêm do XP; **espelhados** da plataforma
     #: (`conselheiro`/`admin` em `users/{uid}`) — o bot não os concede (RN-021).
     conselheiro: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    administrador: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False, index=True
-    )
+    administrador: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
 
     #: RN-010 — soft-delete; membros inativos somem das consultas, não do banco.
     ativo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

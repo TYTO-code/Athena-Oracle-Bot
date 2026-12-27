@@ -192,9 +192,7 @@ async def test_cancelamento_e_logico(session, criar_membro, servico, externa, am
     assert externa.cancelados == ["gcal-1"]
 
 
-async def test_membro_comum_nao_cancela_reuniao_de_outro(
-    session, criar_membro, servico, amanha
-):
+async def test_membro_comum_nao_cancela_reuniao_de_outro(session, criar_membro, servico, amanha):
     organizador = await criar_membro(VETERANO)
     intruso = await criar_membro(NEOFITO)
     criado = await servico.criar(
@@ -248,9 +246,7 @@ async def test_rsvp_registra_e_contabiliza(session, criar_membro, servico, amanh
     assert resumo == {"confirmado": 1, "recusado": 1, "pendente": 0}
 
 
-async def test_rsvp_em_agendamento_cancelado_e_bloqueado(
-    session, criar_membro, servico, amanha
-):
+async def test_rsvp_em_agendamento_cancelado_e_bloqueado(session, criar_membro, servico, amanha):
     organizador = await criar_membro(VETERANO)
     convidado = await criar_membro(NEOFITO)
     criado = await servico.criar(
@@ -331,9 +327,7 @@ async def test_horario_e_titulo_alterados_no_google_vao_para_o_bot(
     assert agendamento.titulo == "Assembleia extraordinária"
     assert agendamento.inicio_em == novo_inicio
     registro = await session.scalar(
-        select(RegistroAuditoria).where(
-            RegistroAuditoria.acao == "reuniao.atualizado_externamente"
-        )
+        select(RegistroAuditoria).where(RegistroAuditoria.acao == "reuniao.atualizado_externamente")
     )
     assert set(registro.dados) == {"titulo", "inicio_em", "fim_em"}
 

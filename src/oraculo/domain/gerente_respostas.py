@@ -207,3 +207,45 @@ def formatar_retrato(dados: dict[str, Any]) -> str:
             "Detalhe por pessoa no site."
         )
     return "\n".join(linhas)
+
+
+def formatar_meu_gemeo(dados: dict[str, Any]) -> str:
+    """O Gêmeo Digital da própria pessoa (a API só devolve o dela). Mede trabalho, não a pessoa."""
+    if dados.get("vinculado") is False:
+        return _sem_vinculo()
+    g = dados.get("gemeo") or {}
+    if not g.get("dadosSuficientes"):
+        minimo = dados.get("minimoTarefas")
+        faltam = f" (mínimo: {minimo} tarefas concluídas)" if minimo else ""
+        return f"Ainda não há dados suficientes para o seu gêmeo{faltam}."
+    entregas = g.get("entregasPorSemana") or []
+    linhas = [
+        f"Em andamento: {g.get('emAndamento', 0)} · Prazos em 7 dias: {g.get('prazosProximos', 0)}"
+        f" · Atrasadas: {g.get('atrasadas', 0)}",
+        "Entregas (da semana atual para trás): " + ", ".join(str(n) for n in entregas[:4]),
+    ]
+    if g.get("tempoMedioHoras") is not None:
+        linhas.append(f"Tempo médio por tarefa: {g.get('tempoMedioHoras')} h")
+    if g.get("semanasDeCarga") is not None:
+        linhas.append(f"Carga aberta equivale a ~{g.get('semanasDeCarga')} semana(s) no seu ritmo.")
+    if dados.get("aviso"):
+        linhas.append(f"\n_{dados['aviso']}_")
+    return "\n".join(linhas)
+
+
+def formatar_gemeo_lider(dados: dict[str, Any]) -> str:
+    """Agregado dos projetos que a pessoa lidera: sem linha por pessoa, sem quem está parado."""
+    if dados.get("vinculado") is False:
+        return _sem_vinculo()
+    projetos = [p for p in dados.get("projetos") or [] if isinstance(p, dict)]
+    if not projetos:
+        return "Você não lidera nenhum projeto com dados de equipe."
+    linhas = []
+    for p in projetos[:LIMITE_ITENS]:
+        proj = p.get("projeto") or {}
+        linhas.append(
+            f"**{proj.get('titulo') or 'Projeto'}** ({p.get('membros', 0)} pessoas): "
+            f"{p.get('abertas', 0)} abertas, {p.get('atrasadas', 0)} atrasadas, "
+            f"{p.get('prazosProximos', 0)} prazos em 7 dias"
+        )
+    return "\n".join(linhas)
