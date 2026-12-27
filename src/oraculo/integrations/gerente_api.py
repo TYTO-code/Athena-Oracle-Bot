@@ -81,9 +81,12 @@ class ClienteGerenteApi:
         await self._pedir("POST", f"/outbox/{item_id}/ack", json={"status": status})
 
     async def consultar(self, recurso: str, discord_id: int, **params: str) -> dict[str, Any]:
-        """`recurso` ∈ {"eu", "status", "missoes"} — leitura já filtrada pela API."""
+        """`recurso`: eu, status, missoes, projetos ou projetos/<id>/retrato (filtrado pela API)."""
         caminho = "/eu" if recurso == "eu" else f"/eu/{recurso}"
         dados = await self._pedir("GET", caminho, params={"discordId": str(discord_id), **params})
+        if recurso.endswith("/retrato") and dados.get("vinculado") is False:
+            # 404 do retrato = sem cadastro ou sem acesso: a API não distingue, de propósito.
+            return {"encontrado": False}
         return dict(dados or {})
 
     async def destino_alertas(self) -> list[int]:

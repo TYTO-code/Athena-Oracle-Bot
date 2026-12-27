@@ -74,9 +74,8 @@ def formatar_minhas_tasks(dados: dict[str, Any]) -> str:
         return _sem_vinculo()
     tasks = _tasks(dados)
     if not tasks:
-        return (
-            "Você não tem tasks abertas atribuídas a você no ClickUp dos projetos."
-            + _rodape(dados)
+        return "Você não tem tasks abertas atribuídas a você no ClickUp dos projetos." + _rodape(
+            dados
         )
     por_projeto: dict[str, list[dict[str, Any]]] = {}
     for task in tasks:
@@ -143,4 +142,68 @@ def formatar_missoes(dados: dict[str, Any]) -> str:
         url = m.get("url")
         nome = f"[{titulo}]({url})" if url else titulo
         linhas.append(f"• {nome}: {m.get('rewardDracmas', 0)} Dracmas, {m.get('rewardXp', 0)} XP")
+    return "\n".join(linhas)
+
+
+COR_SAUDE = {"verde": "🟢", "amarelo": "🟡", "vermelho": "🔴", "cinza": "⚪"}
+PAPEL_PROJETO = {
+    "leader": "líder",
+    "partner": "sócio",
+    "contributor": "colaborador",
+    "seller": "vendedor",
+}
+
+
+def formatar_projetos(dados: dict[str, Any]) -> str:
+    """Lista dos projetos de quem pergunta (a API só devolve os dele)."""
+    if dados.get("vinculado") is False:
+        return _sem_vinculo()
+    projetos = [p for p in dados.get("projetos") or [] if isinstance(p, dict)]
+    if not projetos:
+        return "Você não está em nenhum projeto no site da TYTO."
+    linhas = ["Seus projetos (use `/projeto nome:<projeto>` para o retrato):"]
+    for p in projetos[:LIMITE_ITENS]:
+        papel = PAPEL_PROJETO.get(str(p.get("papel")), str(p.get("papel") or ""))
+        linhas.append(f"• {p.get('title')} — {papel}")
+    return "\n".join(linhas)
+
+
+def formatar_retrato(dados: dict[str, Any]) -> str:
+    """Retrato do projeto já filtrado pela API por papel (sem acréscimo de permissão aqui)."""
+    if dados.get("encontrado") is False or not isinstance(dados.get("projeto"), dict):
+        # Igual para "não existe" e "sem acesso": não confirma projeto alheio.
+        return "Não encontrei esse projeto entre os que você pode ver."
+    projeto = dados["projeto"]
+    saude = dados.get("saude") or {}
+    prog = dados.get("progresso") or {}
+    cor = COR_SAUDE.get(str(saude.get("cor")), "⚪")
+    linhas = [f"{cor} **{projeto.get('title') or 'Projeto'}**"]
+    percentual = prog.get("percentual")
+    pct = f" ({round(float(percentual))}% concluído)" if percentual is not None else ""
+    linhas.append(
+        f"Abertas: {prog.get('abertas', 0)} · Atrasadas: {prog.get('atrasadas', 0)} · "
+        f"Concluídas na semana: {prog.get('concluidasSemana', 0)}{pct}"
+    )
+    if prog.get("proximoPrazo"):
+        linhas.append(f"Próximo prazo: {_data(prog.get('proximoPrazo'))}")
+    missoes = dados.get("missoes") or {}
+    if missoes.get("abertas") or missoes.get("emAndamento"):
+        linhas.append(
+            f"Missões: {missoes.get('abertas', 0)} abertas, "
+            f"{missoes.get('emAndamento', 0)} em andamento"
+        )
+    entregas = dados.get("entregas") or {}
+    atrasadas = [t for t in entregas.get("atrasadas") or [] if isinstance(t, dict)]
+    if atrasadas:
+        linhas.append("\n**Atrasadas**")
+        linhas.extend(_linha_task({**t, "projeto": None}) for t in atrasadas[:5])
+    pessoas = dados.get("pessoas") or {}
+    # A carga vem por uid (sem nome): no Discord só o agregado; o detalhe por pessoa fica no site.
+    carga = pessoas.get("carga")
+    if isinstance(carga, list) and carga:
+        com_atraso = sum(1 for c in carga if isinstance(c, dict) and c.get("overdue"))
+        linhas.append(
+            f"\n{len(carga)} pessoa(s) com tasks abertas, {com_atraso} com atraso. "
+            "Detalhe por pessoa no site."
+        )
     return "\n".join(linhas)

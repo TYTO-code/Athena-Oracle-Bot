@@ -25,6 +25,8 @@ from oraculo.domain.gerente_respostas import (
     formatar_meus_prazos,
     formatar_minhas_tasks,
     formatar_missoes,
+    formatar_projetos,
+    formatar_retrato,
     formatar_status,
 )
 from oraculo.domain.permissions import Acao
@@ -38,6 +40,17 @@ log = get_logger(__name__)
 
 LIMITE_DM = 1900
 """A DM do Discord aceita 2000 caracteres; a margem cobre quebras de linha."""
+
+
+def _achar_projeto(projetos: list, nome: str) -> dict | None:
+    """Projeto da lista do próprio usuário cujo título bate com `nome` (exato, senão contém)."""
+    alvo = nome.strip().casefold()
+    itens = [p for p in projetos if isinstance(p, dict) and p.get("id")]
+    for p in itens:
+        if str(p.get("title", "")).casefold() == alvo:
+            return p
+    achados = [p for p in itens if alvo in str(p.get("title", "")).casefold()]
+    return achados[0] if len(achados) == 1 else None
 
 
 class RemetenteDiscord:
@@ -204,6 +217,33 @@ class GerenteCog(commands.Cog):
         dados = await self._consultar(interaction, "status", projeto=projeto)
         if dados is not None:
             await self._responder(interaction, "📊 Status do projeto", formatar_status(dados))
+
+    @app_commands.command(
+        name="projeto", description="Retrato de um projeto seu (conforme o seu papel nele)."
+    )
+    @app_commands.describe(nome="Nome do projeto; vazio lista os seus projetos")
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def projeto(
+        self, interaction: discord.Interaction, nome: app_commands.Range[str, 2, 80] | None = None
+    ) -> None:
+        lista = await self._consultar(interaction, "projetos")
+        if lista is None:
+            return
+        if not nome:
+            await self._responder(interaction, "🗂️ Meus projetos", formatar_projetos(lista))
+            return
+        alvo = _achar_projeto(lista.get("projetos") or [], nome)
+        if alvo is None:
+            texto = (
+                formatar_projetos(lista)
+                if lista.get("vinculado") is False
+                else ("Não encontrei esse projeto entre os seus.")
+            )
+            await self._responder(interaction, "🗂️ Projeto", texto)
+            return
+        dados = await self._consultar(interaction, f"projetos/{alvo['id']}/retrato")
+        if dados is not None:
+            await self._responder(interaction, "📊 Retrato do projeto", formatar_retrato(dados))
 
     @app_commands.command(name="missoes", description="Missões abertas esperando alguém.")
     @requer(Acao.CONSULTAR_GERENTE, efemero=True)
