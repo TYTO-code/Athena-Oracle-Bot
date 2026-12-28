@@ -261,6 +261,31 @@ class GerenteCog(commands.Cog):
             return
         await interaction.followup.send("Te enviei por DM. 🦉", ephemeral=True)
 
+    @app_commands.command(
+        name="vincular", description="Gera o código para vincular seu Discord ao perfil do site."
+    )
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def vincular(self, interaction: discord.Interaction) -> None:
+        if self.fonte is None:
+            await interaction.followup.send(
+                embed=embeds.erro("O gerente dos projetos não está configurado neste servidor."),
+                ephemeral=True,
+            )
+            return
+        try:
+            dados = await self.fonte.emitir_codigo_vinculo(interaction.user.id)
+        except IntegracaoIndisponivelError:
+            await interaction.followup.send(
+                embed=embeds.erro("Não consegui gerar o código agora (talvez muitos pedidos)."),
+                ephemeral=True,
+            )
+            return
+        await interaction.followup.send(
+            f"Seu código: **{dados.get('codigo', '?')}**\n"
+            "No site: Editar perfil → Vincular Discord. Vale por 10 minutos e só funciona uma vez.",
+            ephemeral=True,
+        )
+
     @app_commands.command(name="meu-gemeo", description="Seu Gêmeo Digital, por DM.")
     @requer(Acao.CONSULTAR_GERENTE, efemero=True)
     async def meu_gemeo(self, interaction: discord.Interaction) -> None:
