@@ -102,7 +102,7 @@ class ClienteGerenteApi:
         return dict(dados or {})
 
     async def emitir_codigo_vinculo(self, discord_id: int) -> dict[str, Any]:
-        """Código de pareamento do Discord com o perfil do site (`POST /api/internal/gerente/vincular`).
+        """Código de pareamento do Discord com o perfil do site (`POST .../gerente/vincular`).
 
         O ID é o de quem rodou o comando; quem prova a posse é o Discord. A API só grava o vínculo
         se o membro, logado no site, informar o código (10 minutos, uso único).
