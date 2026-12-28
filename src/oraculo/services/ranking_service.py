@@ -88,9 +88,7 @@ class RankingService:
                 raise ValueError(f"Período inválido: {periodo!r}. Use um de: {validos}.")
             desde = agora() - janela
 
-        linhas = await repo_membros.ranking(
-            session, limite=limite, desde=desde, guild_id=guild_id
-        )
+        linhas = await repo_membros.ranking(session, limite=limite, desde=desde, guild_id=guild_id)
         await self._cache.definir(
             chave, [list(linha) for linha in linhas], ttl=self._settings.ranking_cache_ttl
         )

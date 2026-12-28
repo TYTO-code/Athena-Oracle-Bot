@@ -471,9 +471,7 @@ class FirestoreMembros:
             # Sem subcoleção: talvez o vínculo esteja como campo no documento
             # (lista, mapa ou string) — custa uma leitura e evita um "sem acesso"
             # falso só por diferença de formato.
-            snapshot = await asyncio.wait_for(
-                documento.get(), timeout=self._cfg.firebase_timeout
-            )
+            snapshot = await asyncio.wait_for(documento.get(), timeout=self._cfg.firebase_timeout)
             dados: Mapping[str, Any] | None = snapshot.to_dict() if snapshot.exists else None
 
             if dados is None:

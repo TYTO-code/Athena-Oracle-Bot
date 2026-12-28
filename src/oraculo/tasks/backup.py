@@ -79,9 +79,7 @@ async def executar_backup(
     return arquivo
 
 
-async def _copiar_para_remoto(
-    cfg: Settings, remoto: ArmazenamentoRemoto, arquivo: Path
-) -> dict:
+async def _copiar_para_remoto(cfg: Settings, remoto: ArmazenamentoRemoto, arquivo: Path) -> dict:
     """Envia o arquivo e aplica a retenção remota; nunca levanta."""
     chave = f"{cfg.backup_s3_prefixo}{arquivo.name}"
     try:

@@ -40,6 +40,10 @@ COMANDOS_ESPERADOS = frozenset(
         "minhas-tasks",
         "status",
         "missoes",
+        "projeto",
+        "vincular",
+        "meu-gemeo",
+        "gemeo-equipe",
         # Assistente de vendas: repassa a pergunta à API, que decide se a IA responde.
         "produtos",
     }

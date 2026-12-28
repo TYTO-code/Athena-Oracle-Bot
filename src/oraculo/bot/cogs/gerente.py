@@ -22,9 +22,13 @@ from oraculo.bot.permissions import requer
 from oraculo.domain.aviso_falha import MonitorDeFalhas
 from oraculo.domain.errors import IntegracaoIndisponivelError
 from oraculo.domain.gerente_respostas import (
+    formatar_gemeo_lider,
+    formatar_meu_gemeo,
     formatar_meus_prazos,
     formatar_minhas_tasks,
     formatar_missoes,
+    formatar_projetos,
+    formatar_retrato,
     formatar_status,
 )
 from oraculo.domain.permissions import Acao
@@ -38,6 +42,17 @@ log = get_logger(__name__)
 
 LIMITE_DM = 1900
 """A DM do Discord aceita 2000 caracteres; a margem cobre quebras de linha."""
+
+
+def _achar_projeto(projetos: list, nome: str) -> dict | None:
+    """Projeto da lista do próprio usuário cujo título bate com `nome` (exato, senão contém)."""
+    alvo = nome.strip().casefold()
+    itens = [p for p in projetos if isinstance(p, dict) and p.get("id")]
+    for p in itens:
+        if str(p.get("title", "")).casefold() == alvo:
+            return p
+    achados = [p for p in itens if alvo in str(p.get("title", "")).casefold()]
+    return achados[0] if len(achados) == 1 else None
 
 
 class RemetenteDiscord:
@@ -204,6 +219,90 @@ class GerenteCog(commands.Cog):
         dados = await self._consultar(interaction, "status", projeto=projeto)
         if dados is not None:
             await self._responder(interaction, "📊 Status do projeto", formatar_status(dados))
+
+    @app_commands.command(
+        name="projeto", description="Retrato de um projeto seu (conforme o seu papel nele)."
+    )
+    @app_commands.describe(nome="Nome do projeto; vazio lista os seus projetos")
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def projeto(
+        self, interaction: discord.Interaction, nome: app_commands.Range[str, 2, 80] | None = None
+    ) -> None:
+        lista = await self._consultar(interaction, "projetos")
+        if lista is None:
+            return
+        if not nome:
+            await self._responder(interaction, "🗂️ Meus projetos", formatar_projetos(lista))
+            return
+        alvo = _achar_projeto(lista.get("projetos") or [], nome)
+        if alvo is None:
+            texto = (
+                formatar_projetos(lista)
+                if lista.get("vinculado") is False
+                else ("Não encontrei esse projeto entre os seus.")
+            )
+            await self._responder(interaction, "🗂️ Projeto", texto)
+            return
+        dados = await self._consultar(interaction, f"projetos/{alvo['id']}/retrato")
+        if dados is not None:
+            await self._responder(interaction, "📊 Retrato do projeto", formatar_retrato(dados))
+
+    async def _responder_em_dm(
+        self, interaction: discord.Interaction, titulo: str, texto: str
+    ) -> None:
+        """Dado de Gêmeo só por DM; no canal fica só um aviso (mensagem efêmera)."""
+        try:
+            await interaction.user.send(f"**{titulo}**\n{texto}"[:LIMITE_DM])
+        except (discord.Forbidden, discord.HTTPException):
+            await interaction.followup.send(
+                embed=embeds.erro("Não consegui te chamar por DM. Libere DMs deste servidor."),
+                ephemeral=True,
+            )
+            return
+        await interaction.followup.send("Te enviei por DM. 🦉", ephemeral=True)
+
+    @app_commands.command(
+        name="vincular", description="Gera o código para vincular seu Discord ao perfil do site."
+    )
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def vincular(self, interaction: discord.Interaction) -> None:
+        if self.fonte is None:
+            await interaction.followup.send(
+                embed=embeds.erro("O gerente dos projetos não está configurado neste servidor."),
+                ephemeral=True,
+            )
+            return
+        try:
+            dados = await self.fonte.emitir_codigo_vinculo(interaction.user.id)
+        except IntegracaoIndisponivelError:
+            await interaction.followup.send(
+                embed=embeds.erro("Não consegui gerar o código agora (talvez muitos pedidos)."),
+                ephemeral=True,
+            )
+            return
+        await interaction.followup.send(
+            f"Seu código: **{dados.get('codigo', '?')}**\n"
+            "No site: Editar perfil → Vincular Discord. Vale por 10 minutos e só funciona uma vez.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="meu-gemeo", description="Seu Gêmeo Digital, por DM.")
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def meu_gemeo(self, interaction: discord.Interaction) -> None:
+        dados = await self._consultar(interaction, "gemeo/eu")
+        if dados is not None:
+            await self._responder_em_dm(interaction, "🪞 Meu gêmeo", formatar_meu_gemeo(dados))
+
+    @app_commands.command(
+        name="gemeo-equipe", description="Resumo da equipe dos projetos que você lidera, por DM."
+    )
+    @requer(Acao.CONSULTAR_GERENTE, efemero=True)
+    async def gemeo_equipe(self, interaction: discord.Interaction) -> None:
+        dados = await self._consultar(interaction, "gemeo/eu/lider")
+        if dados is not None:
+            await self._responder_em_dm(
+                interaction, "👥 Equipe (agregado)", formatar_gemeo_lider(dados)
+            )
 
     @app_commands.command(name="missoes", description="Missões abertas esperando alguém.")
     @requer(Acao.CONSULTAR_GERENTE, efemero=True)

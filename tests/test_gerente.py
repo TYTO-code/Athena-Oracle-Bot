@@ -12,9 +12,13 @@ from typing import Any
 
 from oraculo.domain.errors import IntegracaoIndisponivelError
 from oraculo.domain.gerente_respostas import (
+    formatar_gemeo_lider,
+    formatar_meu_gemeo,
     formatar_meus_prazos,
     formatar_minhas_tasks,
     formatar_missoes,
+    formatar_projetos,
+    formatar_retrato,
     formatar_status,
 )
 from oraculo.services.gerente_entrega_service import GerenteEntregaService, ResultadoEnvio
@@ -172,11 +176,7 @@ def test_nenhum_modulo_do_gerente_importa_llm():
             for no in ast.walk(arvore)
             if isinstance(no, ast.Import | ast.ImportFrom)
             for alias in no.names
-        } | {
-            no.module or ""
-            for no in ast.walk(arvore)
-            if isinstance(no, ast.ImportFrom)
-        }
+        } | {no.module or "" for no in ast.walk(arvore) if isinstance(no, ast.ImportFrom)}
         assert not any("anthropic" in n or "llm" in n for n in nomes), arquivo.name
 
 
@@ -202,3 +202,50 @@ def test_avisar_conselho_manda_so_tipo_e_referencia_sem_destinatario(monkeypatch
     assert kw["json"]["agent"] == "atena" and kw["json"]["kind"] == "human_handoff"
     assert not any(k in kw["json"] for k in ("userIds", "uid", "recipients"))
     assert out == {"recipients": 3}
+
+
+def test_retrato_nao_confirma_projeto_alheio():
+    assert "Não encontrei" in formatar_retrato({"encontrado": False})
+
+
+def test_retrato_do_lider_mostra_numeros_sem_expor_uid():
+    texto = formatar_retrato(
+        {
+            "projeto": {"title": "Alpha"},
+            "saude": {"cor": "amarelo"},
+            "progresso": {"abertas": 4, "atrasadas": 2, "concluidasSemana": 1, "percentual": 40},
+            "pessoas": {"carga": [{"uid": "u-secreto", "open": 3, "overdue": 2}]},
+        }
+    )
+    assert "Alpha" in texto and "Atrasadas: 2" in texto and "40%" in texto
+    assert "u-secreto" not in texto
+
+
+def test_projetos_lista_papel_e_orienta_sem_vinculo():
+    assert "líder" in formatar_projetos(
+        {"projetos": [{"id": "p", "title": "Alpha", "papel": "leader"}]}
+    )
+    assert "ID do Discord" in formatar_projetos({"vinculado": False})
+
+
+def test_meu_gemeo_sem_dados_nao_inventa_numero():
+    texto = formatar_meu_gemeo({"gemeo": {"dadosSuficientes": False}, "minimoTarefas": 5})
+    assert "dados suficientes" in texto and "5" in texto
+
+
+def test_gemeo_do_lider_e_so_agregado():
+    texto = formatar_gemeo_lider(
+        {
+            "projetos": [
+                {
+                    "projeto": {"id": "p", "titulo": "Alpha"},
+                    "membros": 4,
+                    "abertas": 7,
+                    "atrasadas": 2,
+                    "prazosProximos": 3,
+                }
+            ]
+        }
+    )
+    assert "Alpha" in texto and "7 abertas" in texto
+    assert "parad" not in texto.lower()

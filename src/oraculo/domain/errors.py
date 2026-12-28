@@ -269,8 +269,7 @@ class ComandoDemorouError(OraculoError):
     def __init__(self, segundos: float) -> None:
         self.segundos = segundos
         super().__init__(
-            f"O comando demorou mais de {segundos:.0f}s para responder. "
-            "Tente de novo em instantes."
+            f"O comando demorou mais de {segundos:.0f}s para responder. Tente de novo em instantes."
         )
 
 

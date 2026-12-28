@@ -83,7 +83,7 @@ def carregar_corpus(settings: Settings | None = None) -> Corpus:
             continue
         nome = arquivo.relative_to(caminho).as_posix()
         nomes.append(nome)
-        partes.append(f"<documento nome=\"{nome}\">\n{conteudo}\n</documento>")
+        partes.append(f'<documento nome="{nome}">\n{conteudo}\n</documento>')
 
     if not partes:
         log.warning("Nenhum documento de regras encontrado em %s", caminho)

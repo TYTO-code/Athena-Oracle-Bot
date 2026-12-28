@@ -31,8 +31,7 @@ class AdminCog(commands.Cog):
     @requer(Acao.VER_PERFIL, efemero=True)
     async def hierarquia(self, interaction: discord.Interaction) -> None:
         patentes = "\n".join(
-            f"`{p.ordem:>2}` **{p.nome}** — {p.xp_minimo:,} XP".replace(",", ".")
-            for p in PATENTES
+            f"`{p.ordem:>2}` **{p.nome}** — {p.xp_minimo:,} XP".replace(",", ".") for p in PATENTES
         )
         cargos = (
             "**Conselheiro** — eleito pelo Conselho Régio (Carta Art. III/IV)\n"

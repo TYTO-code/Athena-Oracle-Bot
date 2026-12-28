@@ -153,8 +153,7 @@ class PromocaoService:
             session,
             acao="promocao.aplicada",
             resumo=(
-                f"{membro.nome_exibicao}: {anterior.nome} → {patente_nova.nome} "
-                f"({membro.xp} XP)"
+                f"{membro.nome_exibicao}: {anterior.nome} → {patente_nova.nome} ({membro.xp} XP)"
             ),
             ator_descricao=autor_descricao,
             alvo_tipo="membro",

@@ -39,9 +39,7 @@ async def cliente(engine, settings, monkeypatch) -> httpx.AsyncClient:
 
 
 def test_assinatura_valida_passa(corpo):
-    validar_assinatura(
-        corpo=corpo, assinatura_recebida=assinar(corpo, SEGREDO), segredo=SEGREDO
-    )
+    validar_assinatura(corpo=corpo, assinatura_recebida=assinar(corpo, SEGREDO), segredo=SEGREDO)
 
 
 def test_prefixo_sha256_e_aceito(corpo):
@@ -55,9 +53,7 @@ def test_prefixo_sha256_e_aceito(corpo):
 def test_corpo_adulterado_invalida_a_assinatura(corpo):
     assinatura = assinar(corpo, SEGREDO)
     with pytest.raises(AssinaturaInvalidaError):
-        validar_assinatura(
-            corpo=corpo + b" ", assinatura_recebida=assinatura, segredo=SEGREDO
-        )
+        validar_assinatura(corpo=corpo + b" ", assinatura_recebida=assinatura, segredo=SEGREDO)
 
 
 def test_sem_segredo_configurado_falha_fechado(corpo):
